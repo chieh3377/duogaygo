@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>名詞解釋 - 闖關測驗</title>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
+        body { margin: 0; padding: 0; background-color: #ffffff; color: #4b4b4b; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* 隱藏區塊用 */
+        .hidden { display: none !important; }
+
+        /* ======== 首頁 (選擇題數) ======== */
+        #startView { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; text-align: center; background: #f0f2f5; }
+        .app-icon { font-size: 4em; margin-bottom: 10px; }
+        #startView h1 { font-size: 1.8em; color: #2c3e50; margin-bottom: 30px; }
+        .mode-btn { width: 100%; max-width: 320px; padding: 18px; border-radius: 16px; font-size: 1.2em; font-weight: bold; text-align: center; border: 2px solid transparent; cursor: pointer; transition: 0.2s; margin-bottom: 15px; color: white; background-color: #1cb0f6; box-shadow: 0 4px 0 #1899d6; }
+        .mode-btn:active { transform: translateY(4px); box-shadow: none; }
+        .mode-btn.full { background-color: #ce82ff; box-shadow: 0 4px 0 #a568cc; }
+        
+        /* ======== 測驗畫面 ======== */
+        #quizView { display: flex; flex-direction: column; height: 100%; }
+        
+        /* 頂部導覽與進度條 */
+        .header { display: flex; align-items: center; padding: 15px 20px; width: 100%; max-width: 800px; margin: 0 auto; }
+        .btn-close { background: none; border: none; font-size: 24px; color: #afafaf; cursor: pointer; padding: 0 15px 0 0; }
+        .progress-bar-container { flex-grow: 1; height: 16px; background-color: #e5e5e5; border-radius: 8px; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: #58cc02; width: 0%; transition: width 0.3s ease; }
+        
+        /* 主要內容區 */
+        .main-content { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; max-width: 800px; margin: 0 auto; width: 100%; }
+        
+        /* 標題與題目 */
+        .quiz-title { font-size: 1.2em; color: #afafaf; margin-top: 0; text-align: center; font-weight: bold; }
+        .question-text { font-size: 1.6em; font-weight: bold; color: #3c3c3c; margin: 15px 0 25px 0; text-align: center; word-break: break-word; }
+        
+        /* 選項區 */
+        .options-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .option-btn { border: 2px solid #e5e5e5; background-color: #ffffff; padding: 15px; border-radius: 12px; font-size: 1em; color: #4b4b4b; cursor: pointer; text-align: left; transition: 0.2s; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+        .option-btn:hover { background-color: #f7f7f7; }
+        
+        /* 選取與作答狀態 */
+        .option-btn.selected { border-color: #84d8ff; background-color: #ddf4ff; color: #1cb0f6; }
+        .option-btn.correct { border-color: #58cc02; background-color: #d7ffb8; color: #58cc02; font-weight: bold; }
+        .option-btn.wrong { border-color: #ff4b4b; background-color: #ffdfe0; color: #ea2b2b; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.9; }
+
+        /* 底部操作區 */
+        .bottom-bar { border-top: 2px solid #e5e5e5; padding: 20px; background: white; display: flex; flex-direction: column; align-items: center; transition: background-color 0.3s; }
+        .bottom-bar.state-correct { background-color: #d7ffb8; border-top-color: #d7ffb8; }
+        .bottom-bar.state-wrong { background-color: #ffdfe0; border-top-color: #ffdfe0; }
+        
+        .feedback-msg { width: 100%; max-width: 800px; font-size: 1.2em; font-weight: bold; margin-bottom: 15px; display: none; }
+        .state-correct .feedback-msg { display: block; color: #58cc02; }
+        .state-wrong .feedback-msg { display: block; color: #ea2b2b; }
+
+        .btn-action { width: 100%; max-width: 800px; padding: 15px; border-radius: 12px; font-size: 1.2em; font-weight: bold; text-align: center; border: none; cursor: pointer; text-transform: uppercase; transition: 0.2s; color: white; }
+        .btn-check { background-color: #e5e5e5; color: #afafaf; cursor: not-allowed; }
+        .btn-check.active { background-color: #58cc02; color: white; cursor: pointer; box-shadow: 0 4px 0 #58a700; }
+        .btn-check.active:active { transform: translateY(4px); box-shadow: none; }
+        
+        .state-correct .btn-action { background-color: #58cc02; box-shadow: 0 4px 0 #58a700; }
+        .state-wrong .btn-action { background-color: #ff4b4b; box-shadow: 0 4px 0 #ea2b2b; }
+        .state-correct .btn-action:active, .state-wrong .btn-action:active { transform: translateY(4px); box-shadow: none; }
+
+        /* ======== 結果畫面 ======== */
+        #resultView { display: flex; text-align: center; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; background: #f0f2f5; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; background: #ffc800; color: white; display: flex; justify-content: center; align-items: center; font-size: 3.5em; font-weight: bold; margin: 20px auto; box-shadow: 0 6px 0 #d9aa00; }
+        .stats-box { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); width: 100%; max-width: 320px; margin-bottom: 30px; display: flex; flex-direction: column; gap: 10px; }
+        .stat-row { display: flex; justify-content: space-between; font-size: 1.1em; color: #4b4b4b; border-bottom: 1px solid #f1f1f1; padding-bottom: 8px; }
+        .stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .stat-row span:last-child { font-weight: bold; }
+        .text-correct { color: #58cc02; }
+        .text-wrong { color: #ea2b2b; }
+        .text-missed { color: #afafaf; }
+    </style>
+</head>
+<body>
+
+    <div id="startView">
+        <div class="app-icon">🎯</div>
+        <h1>100題名詞解釋大挑戰</h1>
+        <button class="mode-btn" onclick="startGame(20)">🚀 快速測驗 (20題)</button>
+        <button class="mode-btn full" onclick="startGame(100)">🏆 完整挑戰 (100題)</button>
+    </div>
+
+    <div id="quizView" class="hidden">
+        <div class="header">
+            <button class="btn-close" onclick="endEarly()">✖</button>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="quiz-title" id="quizProgressText">題目 1 / 100</div>
+            <div class="question-text" id="questionText">載入中...</div>
+            <div class="options-container" id="optionsContainer">
+                </div>
+        </div>
+        
+        <div class="bottom-bar" id="bottomBar">
+            <div class="feedback-msg" id="feedbackMsg">答對了！</div>
+            <button class="btn-action btn-check" id="actionBtn" onclick="handleAction()" disabled>確認 (Check)</button>
+        </div>
+    </div>
+
+    <div id="resultView" class="hidden">
+        <h1 style="font-size: 2em; color: #2c3e50; margin-top:0;">測驗結算</h1>
+        <div class="score-circle" id="finalScore">0</div>
+        
+        <div class="stats-box">
+            <div class="stat-row"><span>總題數</span><span id="statTotal">100</span></div>
+            <div class="stat-row"><span class="text-correct">✅ 答對</span><span class="text-correct" id="statCorrect">0</span></div>
+            <div class="stat-row"><span class="text-wrong">❌ 答錯</span><span class="text-wrong" id="statWrong">0</span></div>
+            <div class="stat-row"><span class="text-missed">⚠️ 未作答 (算錯)</span><span class="text-missed" id="statMissed">0</span></div>
+        </div>
+
+        <button class="btn-action" style="background-color: #1cb0f6; box-shadow: 0 4px 0 #1899d6; max-width: 320px;" onclick="backToHome()">回主畫面重新開始</button>
+    </div>
+
+<script>
+// 100 題完整題庫
+const rawData = [
+    {id:1, t:"Internet Influencer", d:"An individual who builds a large audience online and influences opinions and purchasing decisions."},
+    {id:2, t:"Creator-owned media channel", d:"A digital platform fully controlled by content creators for publishing and monetization."},
+    {id:3, t:"Revenue sharing", d:"A model where income is distributed among contributors based on participation."},
+    {id:4, t:"Live stream selling", d:"A method of selling products through real-time video interaction."},
+    {id:5, t:"Sponsored content", d:"Content funded by a company but presented as regular material."},
+    {id:6, t:"AI-generated influencer", d:"A virtual persona created using artificial intelligence for audience interaction."},
+    {id:7, t:"Video Compression", d:"A technique used to reduce the size of visual data by removing redundant information while maintaining quality."},
+    {id:8, t:"Data science", d:"A field that extracts insights from data using statistical and computational methods."},
+    {id:9, t:"Data mining", d:"The process of identifying patterns in large datasets."},
+    {id:10, t:"Data warehouse", d:"A centralized system for storing structured data for analysis."},
+    {id:11, t:"Data mart", d:"A smaller data storage focused on specific business needs."},
+    {id:12, t:"Feature Engineering", d:"The process of transforming raw data into meaningful inputs that improve model performance."},
+    {id:13, t:"Sentiment analysis", d:"Identifying emotional tone in textual data."},
+    {id:14, t:"Data Analytics", d:"The process of analyzing data for decision-making."},
+    {id:15, t:"Dimensionality Reduction", d:"A technique used to simplify datasets by reducing variables while preserving essential info."},
+    {id:16, t:"Predictive Modeling", d:"Using historical data to predict future outcomes."},
+    {id:17, t:"Data Normalization", d:"A process used to organize and scale data into a consistent format for accuracy."},
+    {id:18, t:"Octoparse", d:"A tool for extracting web data without coding."},
+    {id:19, t:"Machine learning", d:"Systems learning patterns automatically from data."},
+    {id:20, t:"Algorithm", d:"A sequence of steps used to solve a problem."},
+    {id:21, t:"Data classification", d:"Assigning data into predefined groups."},
+    {id:22, t:"Clustering", d:"Grouping similar data without labels."},
+    {id:23, t:"Artificial neural network", d:"A system inspired by biological neural structures."},
+    {id:24, t:"Deep learning", d:"A multi-layer approach for complex data learning."},
+    {id:25, t:"AI agent", d:"A system that acts based on its environment to achieve goals."},
+    {id:26, t:"Clouding Services", d:"Providing computing resources over the internet."},
+    {id:27, t:"Data Lake", d:"A storage system for large volumes of raw data."},
+    {id:28, t:"Data Lineage", d:"Tracking data origins, transformations, and usage across systems."},
+    {id:29, t:"Data visualization", d:"Representing data through charts and graphics."},
+    {id:30, t:"Power BI", d:"A tool for analyzing and visualizing business data."},
+    {id:31, t:"Large language models", d:"Systems trained on large text data to generate language."},
+    {id:32, t:"Robotic Process Automation (RPA)", d:"Using software to automate repetitive tasks."},
+    {id:33, t:"Internet of Things (IoT)", d:"Connected devices that share and collect data."},
+    {id:34, t:"Generative Video Model", d:"A system that produces video from input prompts."},
+    {id:35, t:"Platform economics", d:"Studying value creation in multi-sided digital platforms."},
+    {id:36, t:"O2O (Online to Offline)", d:"Integration of online interaction and offline services."},
+    {id:37, t:"Sharing economy", d:"A system based on shared access to resources."},
+    {id:38, t:"New retail", d:"Combining digital and physical shopping experiences."},
+    {id:39, t:"Information Quality", d:"The degree to which data is accurate, complete, timely, and relevant for decision-making."},
+    {id:40, t:"IT Governance", d:"Framework for ensuring IT aligns with organizational objectives and delivers value."},
+    {id:41, t:"MIS", d:"System that collects, processes, and provides info to support planning and control."},
+    {id:42, t:"DSS", d:"Information system utilizing data/models to assist in semi-structured decisions."},
+    {id:43, t:"Database", d:"An organized collection of structured data."},
+    {id:44, t:"Access Control", d:"Restricting system access to authorized users."},
+    {id:45, t:"Online banking", d:"Conducting financial transactions through the internet."},
+    {id:46, t:"FinTech", d:"Applying technology to financial services."},
+    {id:47, t:"Blockchain", d:"A decentralized and secure record system."},
+    {id:48, t:"Fraud Detection System", d:"Identifying suspicious patterns in transactions."},
+    {id:49, t:"Digital wallet", d:"Electronic system for storing payment information."},
+    {id:50, t:"IRM", d:"Managing an organization's data, technology, and info assets."},
+    {id:51, t:"Metaverse", d:"A virtual environment for interaction."},
+    {id:52, t:"Virtual Reality (VR)", d:"An immersive simulated environment."},
+    {id:53, t:"Augmented Reality (AR)", d:"Overlaying digital elements onto the real world."},
+    {id:54, t:"UX Design", d:"Designing systems to improve usability and satisfaction."},
+    {id:55, t:"Executive Information System (EIS)", d:"Providing senior executives with high-level info for strategic decisions."},
+    {id:56, t:"Smart Contract", d:"A self-executing agreement defined in code."},
+    {id:57, t:"Industry 4.0", d:"Modern manufacturing using automation and data."},
+    {id:58, t:"Smart medicine", d:"Applying digital tools in healthcare services."},
+    {id:59, t:"Smart traffic", d:"Using technology to improve transportation systems."},
+    {id:60, t:"Smart home", d:"A connected residential system."},
+    {id:61, t:"Wearable technology", d:"Devices worn on the body to collect data."},
+    {id:62, t:"Business Process Reengineering (BPR)", d:"Radical redesign of processes for significant improvement."},
+    {id:63, t:"Strategic Information Systems (SIS)", d:"Systems designed to support or shape competitive strategy."},
+    {id:64, t:"Edge AI", d:"Processing intelligent tasks locally on devices."},
+    {id:65, t:"Reinforcement Learning", d:"Learning based on feedback from actions."},
+    {id:66, t:"Knowledge Management System (KMS)", d:"System supporting creation/sharing of organizational knowledge."},
+    {id:67, t:"Value Chain Analysis", d:"Framework to identify opportunities where IS can enhance efficiency."},
+    {id:68, t:"End-User Computing (EUC)", d:"Direct use of IS by non-technical users to support tasks."},
+    {id:69, t:"Predictive analytics", d:"Forecasting outcomes using data."},
+    {id:70, t:"Business intelligence", d:"Analyzing data for business decisions."},
+    {id:71, t:"Dashboard", d:"A visual display of key metrics."},
+    {id:72, t:"Cloud computing", d:"Providing computing services over the internet."},
+    {id:73, t:"SaaS", d:"Software delivered through subscription online."},
+    {id:74, t:"PaaS", d:"A platform for application development."},
+    {id:75, t:"IaaS", d:"Providing virtual computing infrastructure."},
+    {id:76, t:"Cybersecurity", d:"Protecting systems from digital threats."},
+    {id:77, t:"Data privacy", d:"Protecting personal information."},
+    {id:78, t:"Encryption", d:"Encoding data for security."},
+    {id:79, t:"IT Risk Management", d:"Process of identifying and mitigating IT-related risks."},
+    {id:80, t:"Digital payment", d:"Electronic money transactions."},
+    {id:81, t:"Mobile commerce", d:"Transactions conducted via mobile devices."},
+    {id:82, t:"Recommendation system", d:"Suggesting content based on user behavior."},
+    {id:83, t:"Computer vision", d:"Understanding visual data."},
+    {id:84, t:"Natural language processing", d:"Understanding and generating human language."},
+    {id:85, t:"Generative AI", d:"Creating new content automatically."},
+    {id:86, t:"Information Audit", d:"Evaluation of info resources to ensure effectiveness."},
+    {id:87, t:"Digital platform", d:"Connecting multiple user groups."},
+    {id:88, t:"Smart city", d:"Using technology to improve urban systems."},
+    {id:89, t:"Digital twin", d:"A virtual model of a physical object."},
+    {id:90, t:"Knowledge management", d:"Managing organizational knowledge."},
+    {id:91, t:"Decision support system", d:"Supporting decision-making with data."},
+    {id:92, t:"Executive support system", d:"Providing strategic information."},
+    {id:93, t:"API", d:"Allowing communication between systems."},
+    {id:94, t:"Edge computing", d:"Processing data near its source."},
+    {id:95, t:"Workflow Management System", d:"System that defines/monitors business processes."},
+    {id:96, t:"Human-computer interaction", d:"Study of interaction between humans and systems."},
+    {id:97, t:"Search engine optimization", d:"Improving search visibility."},
+    {id:98, t:"Social media marketing", d:"Promoting products via social platforms."},
+    {id:99, t:"Interorganizational Information System (IOS)", d:"Enabling info exchange across different organizations."},
+    {id:100, t:"Data governance", d:"Managing data quality and usage."}
+];
+
+// 遊戲狀態變數
+let totalQuestionsCount = 0; // 總題數 (20 或 100)
+let questionsQueue = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let attempted = 0;
+let wrongCount = 0;
+let selectedOptionId = null;
+let isAnswerChecked = false; 
+
+const elements = {
+    startView: document.getElementById('startView'),
+    quizView: document.getElementById('quizView'),
+    resultView: document.getElementById('resultView'),
+    progressBar: document.getElementById('progressBar'),
+    quizProgressText: document.getElementById('quizProgressText'),
+    questionText: document.getElementById('questionText'),
+    optionsContainer: document.getElementById('optionsContainer'),
+    bottomBar: document.getElementById('bottomBar'),
+    feedbackMsg: document.getElementById('feedbackMsg'),
+    actionBtn: document.getElementById('actionBtn'),
+    finalScore: document.getElementById('finalScore'),
+    statTotal: document.getElementById('statTotal'),
+    statCorrect: document.getElementById('statCorrect'),
+    statWrong: document.getElementById('statWrong'),
+    statMissed: document.getElementById('statMissed')
+};
+
+// 產生選項 (1個對的 + 3個錯的，並打亂)
+function generateOptions(correctItem) {
+    let options = [correctItem];
+    let others = rawData.filter(item => item.id !== correctItem.id);
+    others = others.sort(() => Math.random() - 0.5).slice(0, 3);
+    options = options.concat(others);
+    return options.sort(() => Math.random() - 0.5);
+}
+
+// 點擊首頁按鈕開始遊戲
+function startGame(numQuestions) {
+    totalQuestionsCount = numQuestions;
+    
+    // 從 100 題中隨機抽取指定的題數
+    questionsQueue = [...rawData].sort(() => Math.random() - 0.5).slice(0, totalQuestionsCount);
+    
+    currentQuestionIndex = 0;
+    score = 0;
+    attempted = 0;
+    wrongCount = 0;
+    
+    // 切換畫面
+    elements.startView.classList.add('hidden');
+    elements.quizView.classList.remove('hidden');
+    elements.resultView.classList.add('hidden');
+    
+    loadQuestion();
+}
+
+// 載入單一題目
+function loadQuestion() {
+    if (currentQuestionIndex >= totalQuestionsCount) {
+        showResult();
+        return;
+    }
+
+    isAnswerChecked = false;
+    selectedOptionId = null;
+    const currentQ = questionsQueue[currentQuestionIndex];
+    
+    // 更新進度條與題號文字
+    const progressPercentage = ((currentQuestionIndex) / totalQuestionsCount) * 100;
+    elements.progressBar.style.width = progressPercentage + '%';
+    elements.quizProgressText.innerText = `題目 ${currentQuestionIndex + 1} / ${totalQuestionsCount}`;
+
+    // 重置畫面狀態
+    elements.bottomBar.className = 'bottom-bar';
+    elements.actionBtn.innerText = '確認 (CHECK)';
+    elements.actionBtn.className = 'btn-action btn-check';
+    elements.actionBtn.disabled = true;
+
+    // 渲染題目
+    elements.questionText.innerText = currentQ.t;
+
+    // 渲染選項
+    elements.optionsContainer.innerHTML = '';
+    const options = generateOptions(currentQ);
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = opt.d;
+        btn.dataset.id = opt.id;
+        btn.onclick = () => selectOption(btn, opt.id);
+        elements.optionsContainer.appendChild(btn);
+    });
+}
+
+// 選擇選項
+function selectOption(clickedBtn, optId) {
+    if (isAnswerChecked) return; 
+    
+    selectedOptionId = optId;
+    
+    // 清除其他選項的選取狀態
+    document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+    clickedBtn.classList.add('selected');
+
+    // 啟用確認按鈕
+    elements.actionBtn.disabled = false;
+    elements.actionBtn.classList.add('active');
+}
+
+// 按下底部按鈕 (處理「確認」與「下一題」的邏輯)
+function handleAction() {
+    if (!isAnswerChecked) {
+        checkAnswer();
+    } else {
+        currentQuestionIndex++;
+        loadQuestion();
+    }
+}
+
+// 對答案的邏輯
+function checkAnswer() {
+    isAnswerChecked = true;
+    attempted++;
+    const currentQ = questionsQueue[currentQuestionIndex];
+    const isCorrect = (selectedOptionId == currentQ.id);
+
+    // 鎖定所有選項
+    const allOptionBtns = document.querySelectorAll('.option-btn');
+    allOptionBtns.forEach(btn => btn.disabled = true);
+
+    if (isCorrect) {
+        score++;
+        elements.bottomBar.classList.add('state-correct');
+        elements.feedbackMsg.innerText = '答對了！🎉';
+        document.querySelector(`.option-btn[data-id="${selectedOptionId}"]`).classList.add('correct');
+    } else {
+        wrongCount++;
+        elements.bottomBar.classList.add('state-wrong');
+        elements.feedbackMsg.innerText = '正確答案是上面綠色的選項';
+        document.querySelector(`.option-btn[data-id="${selectedOptionId}"]`).classList.add('wrong');
+        document.querySelector(`.option-btn[data-id="${currentQ.id}"]`).classList.add('correct');
+    }
+
+    elements.actionBtn.innerText = '繼續 (CONTINUE)';
+}
+
+// 提前結束
+function endEarly() {
+    const unattempted = totalQuestionsCount - attempted;
+    if(confirm(`確定要提前交卷嗎？\n\n您還有 ${unattempted} 題未作答，未作答的題目將全數以 0 分計算！`)) {
+        showResult();
+    }
+}
+
+// 顯示最終結算畫面
+function showResult() {
+    elements.quizView.classList.add('hidden');
+    elements.resultView.classList.remove('hidden');
+    
+    const missed = totalQuestionsCount - attempted;
+    
+    // 計算分數百分比 (分母為選擇的「總題數」，未作答視同錯誤)
+    let finalPercentage = Math.round((score / totalQuestionsCount) * 100);
+    elements.finalScore.innerText = finalPercentage;
+    
+    // 根據分數換顏色
+    if(finalPercentage >= 80) elements.finalScore.style.background = '#58cc02';
+    else if(finalPercentage < 60) elements.finalScore.style.background = '#ea2b2b';
+    else elements.finalScore.style.background = '#ffc800';
+
+    // 渲染統計數據
+    elements.statTotal.innerText = totalQuestionsCount;
+    elements.statCorrect.innerText = score;
+    elements.statWrong.innerText = wrongCount;
+    elements.statMissed.innerText = missed;
+}
+
+// 回到首頁
+function backToHome() {
+    elements.resultView.classList.add('hidden');
+    elements.startView.classList.remove('hidden');
+}
+
+</script>
+
+</body>
+</html>
