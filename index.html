@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>期末考名詞解釋 - 闖關測驗</title>
+    <style>
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
+        body { margin: 0; padding: 0; background-color: #ffffff; color: #4b4b4b; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        
+        /* 隱藏區塊用 */
+        .hidden { display: none !important; }
+
+        /* ======== 首頁 (選擇題數) ======== */
+        #startView { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; text-align: center; background: #f0f2f5; }
+        .app-icon { font-size: 4em; margin-bottom: 10px; }
+        #startView h1 { font-size: 1.6em; color: #2c3e50; margin-bottom: 30px; line-height: 1.4; }
+        .mode-btn { width: 100%; max-width: 320px; padding: 18px; border-radius: 16px; font-size: 1.2em; font-weight: bold; text-align: center; border: 2px solid transparent; cursor: pointer; transition: 0.2s; margin-bottom: 15px; color: white; background-color: #1cb0f6; box-shadow: 0 4px 0 #1899d6; }
+        .mode-btn:active { transform: translateY(4px); box-shadow: none; }
+        .mode-btn.full { background-color: #ce82ff; box-shadow: 0 4px 0 #a568cc; }
+        
+        /* ======== 測驗畫面 ======== */
+        #quizView { display: flex; flex-direction: column; height: 100%; }
+        
+        /* 頂部導覽與進度條 */
+        .header { display: flex; align-items: center; padding: 15px 20px; width: 100%; max-width: 800px; margin: 0 auto; }
+        .btn-close { background: none; border: none; font-size: 24px; color: #afafaf; cursor: pointer; padding: 0 15px 0 0; }
+        .progress-bar-container { flex-grow: 1; height: 16px; background-color: #e5e5e5; border-radius: 8px; overflow: hidden; }
+        .progress-bar { height: 100%; background-color: #58cc02; width: 0%; transition: width 0.3s ease; }
+        
+        /* 主要內容區 */
+        .main-content { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; max-width: 800px; margin: 0 auto; width: 100%; }
+        
+        /* 標題與題目 */
+        .quiz-title { font-size: 1.2em; color: #afafaf; margin-top: 0; text-align: center; font-weight: bold; }
+        .question-text { font-size: 1.6em; font-weight: bold; color: #3c3c3c; margin: 15px 0 25px 0; text-align: center; word-break: break-word; }
+        
+        /* 選項區 */
+        .options-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .option-btn { border: 2px solid #e5e5e5; background-color: #ffffff; padding: 15px; border-radius: 12px; font-size: 0.95em; color: #4b4b4b; cursor: pointer; text-align: left; transition: 0.2s; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+        .option-btn:hover { background-color: #f7f7f7; }
+        
+        /* 選取與作答狀態 */
+        .option-btn.selected { border-color: #84d8ff; background-color: #ddf4ff; color: #1cb0f6; }
+        .option-btn.correct { border-color: #58cc02; background-color: #d7ffb8; color: #58cc02; font-weight: bold; }
+        .option-btn.wrong { border-color: #ff4b4b; background-color: #ffdfe0; color: #ea2b2b; }
+        .option-btn:disabled { cursor: not-allowed; opacity: 0.9; }
+
+        /* 底部操作區 */
+        .bottom-bar { border-top: 2px solid #e5e5e5; padding: 20px; background: white; display: flex; flex-direction: column; align-items: center; transition: background-color 0.3s; }
+        .bottom-bar.state-correct { background-color: #d7ffb8; border-top-color: #d7ffb8; }
+        .bottom-bar.state-wrong { background-color: #ffdfe0; border-top-color: #ffdfe0; }
+        
+        .feedback-msg { width: 100%; max-width: 800px; font-size: 1.2em; font-weight: bold; margin-bottom: 15px; display: none; }
+        .state-correct .feedback-msg { display: block; color: #58cc02; }
+        .state-wrong .feedback-msg { display: block; color: #ea2b2b; }
+
+        .btn-action { width: 100%; max-width: 800px; padding: 15px; border-radius: 12px; font-size: 1.2em; font-weight: bold; text-align: center; border: none; cursor: pointer; text-transform: uppercase; transition: 0.2s; color: white; }
+        .btn-check { background-color: #e5e5e5; color: #afafaf; cursor: not-allowed; }
+        .btn-check.active { background-color: #58cc02; color: white; cursor: pointer; box-shadow: 0 4px 0 #58a700; }
+        .btn-check.active:active { transform: translateY(4px); box-shadow: none; }
+        
+        .state-correct .btn-action { background-color: #58cc02; box-shadow: 0 4px 0 #58a700; }
+        .state-wrong .btn-action { background-color: #ff4b4b; box-shadow: 0 4px 0 #ea2b2b; }
+        .state-correct .btn-action:active, .state-wrong .btn-action:active { transform: translateY(4px); box-shadow: none; }
+
+        /* ======== 結果畫面 ======== */
+        #resultView { display: flex; text-align: center; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; background: #f0f2f5; }
+        .score-circle { width: 150px; height: 150px; border-radius: 50%; background: #ffc800; color: white; display: flex; justify-content: center; align-items: center; font-size: 3.5em; font-weight: bold; margin: 20px auto; box-shadow: 0 6px 0 #d9aa00; }
+        .stats-box { background: white; padding: 20px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); width: 100%; max-width: 320px; margin-bottom: 30px; display: flex; flex-direction: column; gap: 10px; }
+        .stat-row { display: flex; justify-content: space-between; font-size: 1.1em; color: #4b4b4b; border-bottom: 1px solid #f1f1f1; padding-bottom: 8px; }
+        .stat-row:last-child { border-bottom: none; padding-bottom: 0; }
+        .stat-row span:last-child { font-weight: bold; }
+        .text-correct { color: #58cc02; }
+        .text-wrong { color: #ea2b2b; }
+        .text-missed { color: #afafaf; }
+    </style>
+</head>
+<body>
+
+    <div id="startView">
+        <div class="app-icon">📚</div>
+        <h1>1142 期末考<br>名詞解釋大挑戰</h1>
+        <button class="mode-btn" onclick="startGame(20)">🚀 快速測驗 (20題)</button>
+        <button class="mode-btn full" onclick="startGame(100)">🏆 完整挑戰 (100題)</button>
+    </div>
+
+    <div id="quizView" class="hidden">
+        <div class="header">
+            <button class="btn-close" onclick="endEarly()">✖</button>
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="quiz-title" id="quizProgressText">題目 1 / 100</div>
+            <div class="question-text" id="questionText">載入中...</div>
+            <div class="options-container" id="optionsContainer">
+                </div>
+        </div>
+        
+        <div class="bottom-bar" id="bottomBar">
+            <div class="feedback-msg" id="feedbackMsg">答對了！</div>
+            <button class="btn-action btn-check" id="actionBtn" onclick="handleAction()" disabled>確認 (Check)</button>
+        </div>
+    </div>
+
+    <div id="resultView" class="hidden">
+        <h1 style="font-size: 2em; color: #2c3e50; margin-top:0;">測驗結算</h1>
+        <div class="score-circle" id="finalScore">0</div>
+        
+        <div class="stats-box">
+            <div class="stat-row"><span>總題數</span><span id="statTotal">100</span></div>
+            <div class="stat-row"><span class="text-correct">✅ 答對</span><span class="text-correct" id="statCorrect">0</span></div>
+            <div class="stat-row"><span class="text-wrong">❌ 答錯</span><span class="text-wrong" id="statWrong">0</span></div>
+            <div class="stat-row"><span class="text-missed">⚠️ 未作答 (算錯)</span><span class="text-missed" id="statMissed">0</span></div>
+        </div>
+
+        <button class="btn-action" style="background-color: #1cb0f6; box-shadow: 0 4px 0 #1899d6; max-width: 320px;" onclick="backToHome()">回主畫面重新開始</button>
+    </div>
+
+<script>
+// 1142 期末考 100 題完整題庫更新
+const rawData = [
+    {id:1, t:"Large Language Models", d:"These systems are trained on large-scale text data to understand and generate human language. They are widely used in chatbots, content creation, and automated communication applications."},
+    {id:2, t:"E-commerce", d:"This refers to conducting business transactions through the internet, allowing organizations to sell products and services online. It supports digital payments, logistics, and customer data integration."},
+    {id:3, t:"Enterprise Resource Planning (ERP)", d:"This system integrates core business processes such as finance, operations, and human resources into a single platform. It improves coordination, efficiency, and real-time data sharing across departments."},
+    {id:4, t:"Online Banking", d:"This service enables customers to perform financial transactions through internet-based platforms. It provides convenient access to banking services such as transfers, payments, and account management."},
+    {id:5, t:"Metaverse", d:"This digital environment allows users to interact through avatars in immersive virtual spaces. It combines technologies such as VR and AR for social, entertainment, and business activities."},
+    {id:6, t:"Industry 4.0", d:"This concept represents the integration of digital technologies into manufacturing processes. It enables automation, real-time monitoring, and intelligent decision-making to improve production efficiency."},
+    {id:7, t:"Digital Transformation", d:"This process involves adopting digital technologies to improve business operations and create value. It requires changes in workflows, strategies, and customer interaction methods."},
+    {id:8, t:"Information Flow", d:"Information is transmitted between departments and systems following defined paths. This ensures timely delivery and supports coordination of tasks within organizational processes."},
+    {id:9, t:"Robotic Process Automation (RPA)", d:"This technology uses software robots to automate repetitive and rule-based tasks. It improves efficiency, reduces errors, and allows employees to focus on higher-value activities."},
+    {id:10, t:"O2O (Online to Offline)", d:"This strategy connects online platforms with offline services to enhance customer experience. It allows users to interact digitally and complete transactions in physical locations."},
+    {id:11, t:"Supply Chain Management", d:"This involves managing the flow of goods, information, and resources from suppliers to customers. It improves efficiency, reduces costs, and ensures timely delivery."},
+    {id:12, t:"Blockchain", d:"This is a decentralized system that records transactions securely across multiple nodes. It ensures transparency, data integrity, and reduces the risk of fraud."},
+    {id:13, t:"Transaction Data", d:"Records generated from business transactions such as sales or payments are stored in systems. These records support reporting, auditing, and daily operational processing."},
+    {id:14, t:"Smart Traffic", d:"This system uses digital technologies and data to manage transportation networks. It reduces congestion, improves safety, and enhances traffic efficiency."},
+    {id:15, t:"Customer Relationship Management (CRM)", d:"This approach manages customer interactions and data throughout the lifecycle. It helps improve relationships, increase satisfaction, and support business growth."},
+    {id:16, t:"FinTech", d:"This combines technology with financial services to improve efficiency and innovation. It includes applications such as mobile payments and digital banking solutions."},
+    {id:17, t:"Smart Healthcare", d:"This approach uses digital technologies to improve healthcare services and patient care. It enables remote monitoring, data analysis, and efficient medical management."},
+    {id:18, t:"Vibe Coding", d:"Programming is guided by intuition, rapid iteration, and interactive tools instead of strict planning. Developers adjust code continuously based on feedback, focusing on user experience and flexible problem-solving approaches."},
+    {id:19, t:"Internet of Things (IoT)", d:"This network connects devices that collect and exchange data through the internet. It enables automation and real-time monitoring in many applications."},
+    {id:20, t:"Sharing Economy", d:"This model allows individuals to share access to goods and services through digital platforms. It improves resource utilization and reduces the need for ownership."},
+    {id:21, t:"New Retail", d:"This approach integrates online and offline retail channels using digital technologies. It enhances customer experience, improves inventory management, and supports data-driven business decisions."},
+    {id:22, t:"Database", d:"This refers to an organized collection of data that can be stored, accessed, and managed efficiently. It supports business operations by providing structured and reliable information."},
+    {id:23, t:"AI Agent", d:"An entity perceives inputs from its environment, selects actions based on defined objectives, and executes them automatically. Behavior changes according to feedback, allowing goal-directed operation without constant human instruction."},
+    {id:24, t:"Generative AI", d:"This type of artificial intelligence can create new content such as text, images, or music. It is widely used in design, communication, and digital content production."},
+    {id:25, t:"NotebookLM", d:"This tool uses artificial intelligence to organize and analyze information. It helps users summarize content, manage knowledge, and improve productivity in digital environments."},
+    {id:26, t:"MS Access", d:"This is a database management tool used to store and analyze structured data. It supports small-scale applications and helps users organize and retrieve information efficiently."},
+    {id:27, t:"Figma", d:"This platform allows users to design interfaces and collaborate in real time. It improves efficiency in digital design and supports teamwork in product development."},
+    {id:28, t:"Suno", d:"This AI-based tool generates music automatically based on user input. It simplifies creative processes and demonstrates how AI can be applied in content creation."},
+    {id:29, t:"Smart Home", d:"This system connects devices within a home to automate functions such as lighting and security. It improves convenience, efficiency, and energy management."},
+    {id:30, t:"Fraud Detection", d:"Techniques are used to identify suspicious financial activities by analyzing transaction data. This helps reduce risks, prevent fraud, and improve security in financial systems."},
+    {id:31, t:"Business Intelligence (BI)", d:"Data collected from different sources is analyzed and presented in reports or dashboards. This helps managers monitor performance and support decision-making."},
+    {id:32, t:"GPU Computing", d:"This uses graphics processing units to perform complex calculations efficiently. It is commonly applied in data processing, artificial intelligence, and large-scale computations."},
+    {id:33, t:"Sports Analytics", d:"Data collected from sports activities is analyzed to evaluate performance and support decision-making. This approach helps organizations improve strategies using structured and measurable information."},
+    {id:34, t:"Prompt Engineering", d:"Inputs are carefully designed to guide artificial intelligence systems toward desired outputs. Specific wording, structure, and context influence how models interpret tasks and generate responses."},
+    {id:35, t:"Multimodal AI", d:"Different data types such as text, images, and audio are processed within a unified model. Relationships across these inputs are learned to enable cross-format understanding and response generation."},
+    {id:36, t:"Digital Payment Systems", d:"Financial transactions are processed electronically through systems without physical cash. This improves transaction speed, security, and supports online and mobile payments."},
+    {id:37, t:"Logistics Information Systems", d:"These systems manage and track the movement of goods and information. They improve coordination, efficiency, and visibility in logistics operations."},
+    {id:38, t:"Machine Learning", d:"This enables systems to learn from data and improve performance automatically. It is widely used in prediction, classification, and decision-making processes."},
+    {id:39, t:"Low-code / No-code Platforms", d:"These tools allow users to build applications with minimal programming knowledge. They improve development speed and enable broader participation in system creation."},
+    {id:40, t:"Virtual Reality (VR)", d:"This creates immersive digital environments that users can interact with. It is used in training, simulation, and entertainment applications."},
+    {id:41, t:"Augmented Reality (AR)", d:"This overlays digital information onto real-world environments. It enhances user interaction and is used in retail, education, and navigation."},
+    {id:42, t:"Information System", d:"This collects, processes, and distributes data to support decision-making. It plays a critical role in managing business operations and information flow."},
+    {id:43, t:"Data Warehouse", d:"This stores large amounts of structured data from different sources. It supports analysis, reporting, and business intelligence activities."},
+    {id:44, t:"Data Mining", d:"Large datasets are examined using algorithms to discover hidden patterns, relationships, or rules. This process involves classification, clustering, and association to extract structured knowledge from raw data."},
+    {id:45, t:"Data Analytics", d:"Collected data is processed, cleaned, and analyzed using statistical or computational methods. This process focuses on interpreting data, summarizing results, and transforming it into meaningful information."},
+    {id:46, t:"Data Visualization", d:"This presents data in graphical formats such as charts and dashboards. It helps users understand complex information more clearly."},
+    {id:47, t:"Data Quality", d:"This refers to the accuracy, completeness, and reliability of data. High-quality data is essential for effective decision-making."},
+    {id:48, t:"Data Security", d:"This protects data from unauthorized access and potential threats. It ensures confidentiality, integrity, and availability of information."},
+    {id:49, t:"Autonomous Agent", d:"Tasks are executed independently by systems that evaluate conditions and choose actions without direct commands. Internal rules and environmental signals determine behavior across different situations."},
+    {id:50, t:"Gig Economy", d:"Work is divided into short-term, task-based engagements coordinated through digital platforms. Individuals provide services on demand, often without fixed contracts or long-term organizational attachment."},
+    {id:51, t:"Cloud Computing", d:"Computing resources such as storage and processing power are delivered over the internet. This approach provides flexibility, scalability, and cost efficiency for organizations managing digital operations."},
+    {id:52, t:"Software as a Service (SaaS)", d:"Applications are delivered through the internet on a subscription basis without local installation. This model reduces maintenance costs and allows users to access services anytime and anywhere."},
+    {id:53, t:"Cloud Backup", d:"Copies of data are automatically stored on remote servers to prevent data loss. This process ensures recovery in case of system failure, damage, or unexpected incidents."},
+    {id:54, t:"Infrastructure as a Service (IaaS)", d:"Virtual computing resources such as servers and storage are provided over the internet. Organizations can scale resources easily without investing in physical infrastructure."},
+    {id:55, t:"System Deployment", d:"A completed system is installed and made available for actual use in an operational environment. This step ensures that users can begin using system functions in real situations."},
+    {id:56, t:"API (Application Programming Interface)", d:"Communication between different software systems is enabled through defined interfaces. This allows applications to exchange data and supports integration across various digital platforms."},
+    {id:57, t:"Workflow", d:"Business tasks are organized into a sequence to complete processes efficiently."},
+    {id:58, t:"Inventory Management", d:"Stock levels are monitored and controlled to meet customer demand efficiently. Proper management reduces costs, avoids shortages, and supports supply chain operations."},
+    {id:59, t:"Order Management", d:"Customer orders are processed from placement to delivery in a structured way. Efficient handling ensures accuracy, improves customer satisfaction, and supports business operations."},
+    {id:60, t:"Customer Service", d:"Support is provided to customers before and after purchasing products or services. High-quality service improves satisfaction, builds relationships, and enhances business reputation."},
+    {id:61, t:"Cybersecurity", d:"Protection of systems and data from digital threats is essential for organizations. Security measures help prevent unauthorized access, data breaches, and operational disruptions."},
+    {id:62, t:"Access Control", d:"System access is restricted based on user authorization levels. This ensures that only permitted individuals can view or modify sensitive information."},
+    {id:63, t:"Encryption", d:"Information is converted into secure formats to prevent unauthorized access. This technique protects data during storage and transmission across networks."},
+    {id:64, t:"Digital Twin", d:"A virtual representation mirrors a physical object or system using real-time data. Changes in the physical environment are reflected digitally for monitoring and simulation."},
+    {id:65, t:"Information Audit", d:"Evaluation of information systems ensures proper management and security of data. It helps organizations identify weaknesses and maintain compliance with standards."},
+    {id:66, t:"Data Privacy", d:"Personal information must be protected from misuse or unauthorized access. Ensuring privacy supports ethical practices and builds trust with users."},
+    {id:67, t:"Chain-of-Thought (CoT)", d:"Intermediate reasoning steps are generated to explain how conclusions are reached. This approach breaks down complex problems into sequential logic for clearer understanding."},
+    {id:68, t:"Online Service", d:"Services are delivered through internet platforms to provide users with convenient access. This improves efficiency and expands service availability."},
+    {id:69, t:"Mobile Payment", d:"Transactions are completed using mobile devices instead of physical cash. This method increases convenience, speed, and accessibility for users."},
+    {id:70, t:"Digital Identity", d:"Representation of users in digital systems enables authentication and access control. It ensures secure identification and supports online interactions and services."},
+    {id:71, t:"Smart Factory", d:"Digital technologies and automation are applied to manufacturing processes to improve efficiency. Real-time monitoring and data analysis enable better control, flexibility, and productivity in industrial operations."},
+    {id:72, t:"Smart Agriculture", d:"Advanced technologies and data analytics are used to improve farming activities and resource management. This approach enhances productivity, supports monitoring, and enables more efficient agricultural decision-making."},
+    {id:73, t:"Telemedicine", d:"Medical services can be delivered remotely through digital communication technologies. Patients are able to consult healthcare providers online, improving accessibility and efficiency in healthcare delivery."},
+    {id:74, t:"User Interface", d:"Interaction between users and systems is designed through visual elements and controls. A well-designed interface improves usability, accessibility, and the overall effectiveness of system interaction."},
+    {id:75, t:"User Experience", d:"Overall perception and satisfaction are influenced by how users interact with systems. Good design improves usability, efficiency, and engagement, leading to better outcomes and user satisfaction."},
+    {id:76, t:"Digital Communication", d:"Information is exchanged through digital platforms such as messaging, email, and social media. This form of communication improves speed, accessibility, and connectivity across different locations."},
+    {id:77, t:"Data Authorization", d:"Access to data is controlled by assigning permissions to specific users or roles. This ensures that only authorized individuals can view or modify sensitive information."},
+    {id:78, t:"Business Application", d:"Software tools are used to support business operations such as accounting and customer management. These applications improve efficiency, accuracy, and productivity in organizations."},
+    {id:79, t:"User Behavior", d:"Actions performed by users when interacting with systems are analyzed. Understanding behavior helps improve system design and user experience."},
+    {id:80, t:"Decision Support", d:"Data and analytical tools are used within systems to assist managers in evaluating options. This supports structured decision-making and improves business outcomes."},
+    {id:81, t:"Process Automation", d:"Repetitive tasks are performed automatically using digital tools and systems. Automation reduces human errors, improves efficiency, and allows employees to focus on higher-value activities."},
+    {id:82, t:"Digital Workflow", d:"Business processes are organized and executed through digital systems. This improves coordination, consistency, and efficiency in completing organizational tasks."},
+    {id:83, t:"Information Management", d:"Data is collected, stored, and used effectively to support operations and decision-making. Proper management ensures accuracy, accessibility, and value of information."},
+    {id:84, t:"Data Integration", d:"Information from different sources is combined into a unified system for better analysis. This improves data consistency, accessibility, and overall usability."},
+    {id:85, t:"System Maintenance", d:"Ongoing updates and management ensure systems operate efficiently and reliably. Regular maintenance improves performance and prevents system failures."},
+    {id:86, t:"Network Management", d:"Communication networks are monitored and controlled to ensure stable connections. Effective management improves performance, security, and data transmission reliability."},
+    {id:87, t:"IT Infrastructure", d:"Hardware, software, and network components provide the foundation for digital systems. A strong infrastructure supports operations, scalability, and system performance."},
+    {id:88, t:"Digital Platform", d:"Online environments connect users, services, and applications to enable interaction. These platforms support communication, transactions, and digital business activities."},
+    {id:89, t:"Service Integration", d:"Different services and functions are combined into a single system to provide a unified experience. This improves efficiency and simplifies user interaction across multiple processes."},
+    {id:90, t:"Recommendation System", d:"User data is analyzed to suggest relevant products or content. Personalized recommendations improve engagement, satisfaction, and digital service effectiveness."},
+    {id:91, t:"Chatbot", d:"Automated systems simulate human conversation to provide instant responses. They are widely used in customer service to improve efficiency and reduce workload."},
+    {id:92, t:"Computer Vision", d:"Visual data such as images and videos are interpreted by machines. This technology supports recognition, monitoring, and automation in various applications."},
+    {id:93, t:"Natural Language Processing", d:"Human language is processed and understood by computer systems. This enables applications such as translation, chat systems, and voice assistants."},
+    {id:94, t:"OpenClaw", d:"An open-source framework enables construction of agent-based workflows by combining multiple tools and models. Tasks can be chained together to perform structured, multi-step operations automatically."},
+    {id:95, t:"Smart City", d:"Urban services are improved through digital technologies and data integration. This enhances efficiency, sustainability, and quality of life in cities."},
+    {id:96, t:"Data Sharing", d:"Information is exchanged between systems or users to support collaboration. It improves efficiency and coordination within organizations."},
+    {id:97, t:"Digital Innovation", d:"Existing systems are improved by applying new digital technologies to enhance functions. This leads to better processes and increased operational efficiency."},
+    {id:98, t:"IT Management", d:"Planning and controlling information technology resources ensures alignment with business goals. Effective management improves system performance and organizational efficiency."},
+    {id:99, t:"Information Filtering", d:"Relevant information is selected from large amounts of data based on specific criteria. This helps users focus on useful content and improves efficiency in information usage."},
+    {id:100, t:"Digital First Strategy", d:"Business processes are designed to operate primarily through digital channels rather than physical ones. Systems, services, and interactions are structured to function in online environments from the start."}
+];
+
+// 遊戲狀態變數
+let totalQuestionsCount = 0; // 總題數 (20 或 100)
+let questionsQueue = [];
+let currentQuestionIndex = 0;
+let score = 0;
+let attempted = 0;
+let wrongCount = 0;
+let selectedOptionId = null;
+let isAnswerChecked = false; 
+
+const elements = {
+    startView: document.getElementById('startView'),
+    quizView: document.getElementById('quizView'),
+    resultView: document.getElementById('resultView'),
+    progressBar: document.getElementById('progressBar'),
+    quizProgressText: document.getElementById('quizProgressText'),
+    questionText: document.getElementById('questionText'),
+    optionsContainer: document.getElementById('optionsContainer'),
+    bottomBar: document.getElementById('bottomBar'),
+    feedbackMsg: document.getElementById('feedbackMsg'),
+    actionBtn: document.getElementById('actionBtn'),
+    finalScore: document.getElementById('finalScore'),
+    statTotal: document.getElementById('statTotal'),
+    statCorrect: document.getElementById('statCorrect'),
+    statWrong: document.getElementById('statWrong'),
+    statMissed: document.getElementById('statMissed')
+};
+
+// 產生選項 (1個對的 + 3個錯的，並打亂)
+function generateOptions(correctItem) {
+    let options = [correctItem];
+    let others = rawData.filter(item => item.id !== correctItem.id);
+    others = others.sort(() => Math.random() - 0.5).slice(0, 3);
+    options = options.concat(others);
+    return options.sort(() => Math.random() - 0.5);
+}
+
+// 點擊首頁按鈕開始遊戲
+function startGame(numQuestions) {
+    totalQuestionsCount = numQuestions;
+    
+    // 從 100 題中隨機抽取指定的題數
+    questionsQueue = [...rawData].sort(() => Math.random() - 0.5).slice(0, totalQuestionsCount);
+    
+    currentQuestionIndex = 0;
+    score = 0;
+    attempted = 0;
+    wrongCount = 0;
+    
+    // 切換畫面
+    elements.startView.classList.add('hidden');
+    elements.quizView.classList.remove('hidden');
+    elements.resultView.classList.add('hidden');
+    
+    loadQuestion();
+}
+
+// 載入單一題目
+function loadQuestion() {
+    if (currentQuestionIndex >= totalQuestionsCount) {
+        showResult();
+        return;
+    }
+
+    isAnswerChecked = false;
+    selectedOptionId = null;
+    const currentQ = questionsQueue[currentQuestionIndex];
+    
+    // 更新進度條與題號文字
+    const progressPercentage = ((currentQuestionIndex) / totalQuestionsCount) * 100;
+    elements.progressBar.style.width = progressPercentage + '%';
+    elements.quizProgressText.innerText = `題目 ${currentQuestionIndex + 1} / ${totalQuestionsCount}`;
+
+    // 重置畫面狀態
+    elements.bottomBar.className = 'bottom-bar';
+    elements.actionBtn.innerText = '確認 (CHECK)';
+    elements.actionBtn.className = 'btn-action btn-check';
+    elements.actionBtn.disabled = true;
+
+    // 渲染題目
+    elements.questionText.innerText = currentQ.t;
+
+    // 渲染選項
+    elements.optionsContainer.innerHTML = '';
+    const options = generateOptions(currentQ);
+    options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = opt.d;
+        btn.dataset.id = opt.id;
+        btn.onclick = () => selectOption(btn, opt.id);
+        elements.optionsContainer.appendChild(btn);
+    });
+}
+
+// 選擇選項
+function selectOption(clickedBtn, optId) {
+    if (isAnswerChecked) return; 
+    
+    selectedOptionId = optId;
+    
+    // 清除其他選項的選取狀態
+    document.querySelectorAll('.option-btn').forEach(btn => btn.classList.remove('selected'));
+    clickedBtn.classList.add('selected');
+
+    // 啟用確認按鈕
+    elements.actionBtn.disabled = false;
+    elements.actionBtn.classList.add('active');
+}
+
+// 按下底部按鈕 (處理「確認」與「下一題」的邏輯)
+function handleAction() {
+    if (!isAnswerChecked) {
+        checkAnswer();
+    } else {
+        currentQuestionIndex++;
+        loadQuestion();
+    }
+}
+
+// 對答案的邏輯
+function checkAnswer() {
+    isAnswerChecked = true;
+    attempted++;
+    const currentQ = questionsQueue[currentQuestionIndex];
+    const isCorrect = (selectedOptionId == currentQ.id);
+
+    // 鎖定所有選項
+    const allOptionBtns = document.querySelectorAll('.option-btn');
+    allOptionBtns.forEach(btn => btn.disabled = true);
+
+    if (isCorrect) {
+        score++;
+        elements.bottomBar.classList.add('state-correct');
+        elements.feedbackMsg.innerText = '答對了！🎉';
+        document.querySelector(`.option-btn[data-id="${selectedOptionId}"]`).classList.add('correct');
+    } else {
+        wrongCount++;
+        elements.bottomBar.classList.add('state-wrong');
+        elements.feedbackMsg.innerText = '正確答案是上面綠色的選項';
+        document.querySelector(`.option-btn[data-id="${selectedOptionId}"]`).classList.add('wrong');
+        document.querySelector(`.option-btn[data-id="${currentQ.id}"]`).classList.add('correct');
+    }
+
+    elements.actionBtn.innerText = '繼續 (CONTINUE)';
+}
+
+// 提前結束
+function endEarly() {
+    const unattempted = totalQuestionsCount - attempted;
+    if(confirm(`確定要提前交卷嗎？\n\n您還有 ${unattempted} 題未作答，未作答的題目將全數以 0 分計算！`)) {
+        showResult();
+    }
+}
+
+// 顯示最終結算畫面
+function showResult() {
+    elements.quizView.classList.add('hidden');
+    elements.resultView.classList.remove('hidden');
+    
+    const missed = totalQuestionsCount - attempted;
+    
+    // 計算分數百分比 (分母為選擇的「總題數」，未作答視同錯誤)
+    let finalPercentage = Math.round((score / totalQuestionsCount) * 100);
+    elements.finalScore.innerText = finalPercentage;
+    
+    // 根據分數換顏色
+    if(finalPercentage >= 80) elements.finalScore.style.background = '#58cc02';
+    else if(finalPercentage < 60) elements.finalScore.style.background = '#ea2b2b';
+    else elements.finalScore.style.background = '#ffc800';
+
+    // 渲染統計數據
+    elements.statTotal.innerText = totalQuestionsCount;
+    elements.statCorrect.innerText = score;
+    elements.statWrong.innerText = wrongCount;
+    elements.statMissed.innerText = missed;
+}
+
+// 回到首頁
+function backToHome() {
+    elements.resultView.classList.add('hidden');
+    elements.startView.classList.remove('hidden');
+}
+
+</script>
+
+</body>
+</html>
