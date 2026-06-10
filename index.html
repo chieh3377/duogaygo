@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>期末考名詞解釋 - 闖關測驗</title>
+    <title>期末考名詞解釋 - 反向測驗</title>
     <style>
         * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Microsoft JhengHei", sans-serif; }
         body { margin: 0; padding: 0; background-color: #ffffff; color: #4b4b4b; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
@@ -31,13 +31,13 @@
         /* 主要內容區 */
         .main-content { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; max-width: 800px; margin: 0 auto; width: 100%; }
         
-        /* 標題與題目 */
+        /* 標題與題目 (針對長解釋進行排版優化) */
         .quiz-title { font-size: 1.2em; color: #afafaf; margin-top: 0; text-align: center; font-weight: bold; }
-        .question-text { font-size: 1.6em; font-weight: bold; color: #3c3c3c; margin: 15px 0 25px 0; text-align: center; word-break: break-word; }
+        .question-text { font-size: 1.3em; font-weight: bold; color: #3c3c3c; margin: 15px 0 25px 0; text-align: left; line-height: 1.5; word-break: break-word; background: #f8f9fa; padding: 20px; border-radius: 12px; border-left: 5px solid #1cb0f6; }
         
-        /* 選項區 */
+        /* 選項區 (針對短名詞進行排版優化) */
         .options-container { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
-        .option-btn { border: 2px solid #e5e5e5; background-color: #ffffff; padding: 15px; border-radius: 12px; font-size: 0.95em; color: #4b4b4b; cursor: pointer; text-align: left; transition: 0.2s; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+        .option-btn { border: 2px solid #e5e5e5; background-color: #ffffff; padding: 15px; border-radius: 12px; font-size: 1.1em; font-weight: bold; color: #4b4b4b; cursor: pointer; text-align: center; transition: 0.2s; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
         .option-btn:hover { background-color: #f7f7f7; }
         
         /* 選取與作答狀態 */
@@ -79,8 +79,8 @@
 <body>
 
     <div id="startView">
-        <div class="app-icon">📚</div>
-        <h1>1142 期末考<br>名詞解釋大挑戰</h1>
+        <div class="app-icon">💡</div>
+        <h1>看解釋選名詞<br>期末反向大挑戰</h1>
         <button class="mode-btn" onclick="startGame(20)">🚀 快速測驗 (20題)</button>
         <button class="mode-btn full" onclick="startGame(100)">🏆 完整挑戰 (100題)</button>
     </div>
@@ -121,7 +121,7 @@
     </div>
 
 <script>
-// 1142 期末考 100 題完整題庫更新
+// 1142 期末考 100 題完整題庫
 const rawData = [
     {id:1, t:"Large Language Models", d:"These systems are trained on large-scale text data to understand and generate human language. They are widely used in chatbots, content creation, and automated communication applications."},
     {id:2, t:"E-commerce", d:"This refers to conducting business transactions through the internet, allowing organizations to sell products and services online. It supports digital payments, logistics, and customer data integration."},
@@ -304,8 +304,8 @@ function loadQuestion() {
     elements.actionBtn.className = 'btn-action btn-check';
     elements.actionBtn.disabled = true;
 
-    // 渲染題目
-    elements.questionText.innerText = currentQ.t;
+    // ======== 核心邏輯修改：題目顯示「解釋」，選項顯示「名詞」 ========
+    elements.questionText.innerText = currentQ.d; // d 代表 description
 
     // 渲染選項
     elements.optionsContainer.innerHTML = '';
@@ -313,7 +313,7 @@ function loadQuestion() {
     options.forEach(opt => {
         const btn = document.createElement('button');
         btn.className = 'option-btn';
-        btn.innerText = opt.d;
+        btn.innerText = opt.t; // t 代表 term (名詞)
         btn.dataset.id = opt.id;
         btn.onclick = () => selectOption(btn, opt.id);
         elements.optionsContainer.appendChild(btn);
